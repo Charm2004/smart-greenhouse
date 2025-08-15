@@ -1,0 +1,7 @@
+<h2>Manual Controls</h2>
+<label><input type="checkbox" [(ngModel)]="fan"> Fan</label>
+<label><input type="checkbox" [(ngModel)]="pump"> Pump</label>
+<label><input type="checkbox" [(ngModel)]="light"> Light</label>
+<br>
+<button (click)="send()">Send Command</button>
+<p>{{msg}}</p>

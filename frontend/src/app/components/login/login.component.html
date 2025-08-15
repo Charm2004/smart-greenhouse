@@ -1,0 +1,7 @@
+<div class="login">
+  <h2>Greenhouse Login</h2>
+  <input [(ngModel)]="email" placeholder="Email">
+  <input [(ngModel)]="password" placeholder="Password" type="password">
+  <button (click)="submit()" [disabled]="loading">Login</button>
+  <p *ngIf="error">{{error}}</p>
+</div>

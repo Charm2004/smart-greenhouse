@@ -1,0 +1,112 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Smart Greenhouse - IoT Rule, DynamoDB, Lambda, SNS
+Parameters:
+  Project:
+    Type: String
+    Default: smart-greenhouse
+  Region:
+    Type: String
+    Default: ap-south-1
+  IotEndpoint:
+    Type: String
+    Description: AWS IoT Endpoint (xxxxx-ats.iot.REGION.amazonaws.com)
+  AlertEmail:
+    Type: String
+
+Resources:
+  TelemetryTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${Project}-telemetry'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: deviceId
+          AttributeType: S
+        - AttributeName: timestamp
+          AttributeType: N
+      KeySchema:
+        - AttributeName: deviceId
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${Project}-alerts'
+
+  AlertsSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Protocol: email
+      TopicArn: !Ref AlertsTopic
+      Endpoint: !Ref AlertEmail
+
+  LambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Project}-lambda-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+
+  LambdaPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: !Sub '${Project}-lambda-policy'
+      Roles: [ !Ref LambdaRole ]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: ['sns:Publish']
+            Resource: !Ref AlertsTopic
+          - Effect: Allow
+            Action: ['iot:Publish']
+            Resource: '*'
+          - Effect: Allow
+            Action: ['dynamodb:PutItem']
+            Resource: !GetAtt TelemetryTable.Arn
+
+  AutomationLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${Project}-automation'
+      Role: !GetAtt LambdaRole.Arn
+      Handler: index.handler
+      Runtime: nodejs20.x
+      Timeout: 10
+      Code:
+        ZipFile: |
+          exports.handler = async (event) => ({ ok: true, event });
+      Environment:
+        Variables:
+          AWS_REGION: !Ref Region
+          IOT_ENDPOINT: !Ref IotEndpoint
+          ALERT_TOPIC_ARN: !Ref AlertsTopic
+
+  IotTopicRule:
+    Type: AWS::IoT::TopicRule
+    Properties:
+      RuleName: !Sub '${Project}-telemetry-rule'
+      TopicRulePayload:
+        Sql: "SELECT * FROM 'greenhouse/telemetry'"
+        AwsIotSqlVersion: "2016-03-23"
+        RuleDisabled: false
+        Actions:
+          - Lambda:
+              FunctionArn: !GetAtt AutomationLambda.Arn
+
+Outputs:
+  TableName:
+    Value: !Ref TelemetryTable
+  AlertsTopicArn:
+    Value: !Ref AlertsTopic
+  LambdaName:
+    Value: !Ref AutomationLambda

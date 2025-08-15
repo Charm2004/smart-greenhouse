@@ -1,0 +1,20 @@
+<h2>Live Sensor Data</h2>
+<div *ngIf="latest">
+  <p>Temp: {{latest?.temperature}} °C</p>
+  <p>Humidity: {{latest?.humidity}} %</p>
+  <p>Soil: {{latest?.soil}}</p>
+  <p>Light: {{latest?.light}}</p>
+  <p>Fan: {{latest?.fan ? 'ON':'OFF'}} |
+     Pump: {{latest?.pump ? 'ON':'OFF'}} |
+     Light: {{latest?.growLight ? 'ON':'OFF'}}</p>
+</div>
+
+<h3>Last Hour</h3>
+<ngx-charts-line-chart
+  [results]="chartData"
+  [legend]="true"
+  [autoScale]="true"
+  [xAxis]="true"
+  [yAxis]="true"
+  [timeline]="true">
+</ngx-charts-line-chart>

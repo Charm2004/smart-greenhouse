@@ -1,0 +1,21 @@
+version: "3.9"
+services:
+  backend:
+    build: ./backend
+    container_name: greenhouse-backend
+    environment:
+      - PORT=4000
+      - JWT_SECRET=${JWT_SECRET:-devsecret}
+      - AWS_REGION=${AWS_REGION:-ap-south-1}
+      - IOT_ENDPOINT=${IOT_ENDPOINT}
+    ports:
+      - "4000:4000"
+  frontend:
+    build: ./frontend
+    container_name: greenhouse-frontend
+    environment:
+      - API_BASE=http://localhost:4000/api
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
